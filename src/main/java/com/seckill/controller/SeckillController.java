@@ -9,6 +9,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -49,7 +50,7 @@ public class SeckillController {
                 }
                 product.setName((String) map.get("name"));
                 if (map.get("price") != null) {
-                    product.setPrice(Double.valueOf(map.get("price").toString()));
+                    product.setPrice(BigDecimal.valueOf(Double.parseDouble(map.get("price").toString())));
                 }
                 if (map.get("stock") != null) {
                     product.setStock(Integer.valueOf(map.get("stock").toString()));
@@ -162,7 +163,7 @@ public class SeckillController {
             SeckillProduct product = new SeckillProduct();
             product.setId(Long.valueOf(productId));
             product.setName(name);
-            product.setPrice(price);
+            product.setPrice(BigDecimal.valueOf(price));
             product.setStock(stock);
 
             redisTemplate.opsForValue().set("seckill:product:" + productId, product);
