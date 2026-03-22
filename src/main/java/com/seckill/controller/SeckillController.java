@@ -1,6 +1,7 @@
 package com.seckill.controller;
 
 import com.seckill.entity.SeckillProduct;
+import com.seckill.service.SeckillProductService;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
@@ -9,7 +10,9 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -23,6 +26,9 @@ public class SeckillController {
 
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
+
+    @Autowired
+    private SeckillProductService productService;
 
     @PostMapping("/execute/{productId}")
     public ResponseEntity<Map<String, Object>> seckill(@PathVariable String productId) {
@@ -49,7 +55,7 @@ public class SeckillController {
                 }
                 product.setName((String) map.get("name"));
                 if (map.get("price") != null) {
-                    product.setPrice(Double.valueOf(map.get("price").toString()));
+                    product.setPrice(new BigDecimal(map.get("price").toString()));
                 }
                 if (map.get("stock") != null) {
                     product.setStock(Integer.valueOf(map.get("stock").toString()));
@@ -162,7 +168,7 @@ public class SeckillController {
             SeckillProduct product = new SeckillProduct();
             product.setId(Long.valueOf(productId));
             product.setName(name);
-            product.setPrice(price);
+            product.setPrice(BigDecimal.valueOf(price));
             product.setStock(stock);
 
             redisTemplate.opsForValue().set("seckill:product:" + productId, product);
@@ -241,35 +247,35 @@ public class SeckillController {
         Map<String, Object> result = new HashMap<>();
         
         try {
-            java.util.List<Map<String, Object>> products = new java.util.ArrayList<>();
+            List<Map<String, Object>> products = new java.util.ArrayList<>();
             
-            for (int i = 1; i <= 3; i++) {
-                String productId = String.valueOf(i);
-                Object productObj = redisTemplate.opsForValue().get("seckill:product:" + productId);
-                Object stockObj = redisTemplate.opsForValue().get("seckill:stock:" + productId);
+            List<com.seckill.dto.SeckillProductDTO> activeProducts = productService.getActiveProducts();
+            
+            for (com.seckill.dto.SeckillProductDTO productDTO : activeProducts) {
+                Map<String, Object> productData = new HashMap<>();
+                productData.put("id", productDTO.getId());
+                productData.put("name", productDTO.getName());
+                productData.put("price", productDTO.getPrice());
+                productData.put("originalPrice", productDTO.getOriginalPrice());
+                productData.put("description", productDTO.getDescription());
+                productData.put("imageUrl", productDTO.getImageUrl());
+                productData.put("startTime", productDTO.getStartTime());
+                productData.put("endTime", productDTO.getEndTime());
+                productData.put("status", productDTO.getStatus());
                 
-                if (productObj != null) {
-                    Map<String, Object> productData = new HashMap<>();
-                    if (productObj instanceof SeckillProduct) {
-                        SeckillProduct product = (SeckillProduct) productObj;
-                        productData.put("id", product.getId());
-                        productData.put("name", product.getName());
-                        productData.put("price", product.getPrice());
-                        productData.put("stock", stockObj != null ? Integer.valueOf(stockObj.toString()) : 0);
-                    } else if (productObj instanceof Map) {
-                        Map<?, ?> map = (Map<?, ?>) productObj;
-                        productData.put("id", map.get("id"));
-                        productData.put("name", map.get("name"));
-                        productData.put("price", map.get("price"));
-                        productData.put("stock", stockObj != null ? Integer.valueOf(stockObj.toString()) : 0);
-                    }
-                    products.add(productData);
+                Object stockObj = redisTemplate.opsForValue().get("seckill:stock:" + productDTO.getId());
+                if (stockObj != null) {
+                    productData.put("stock", Integer.valueOf(stockObj.toString()));
+                } else {
+                    productData.put("stock", productDTO.getStock());
                 }
+                
+                products.add(productData);
             }
             
             if (products.isEmpty()) {
                 result.put("success", false);
-                result.put("message", "暂无商品，请先初始化商品数据");
+                result.put("message", "暂无进行中的秒杀商品");
                 result.put("data", new java.util.ArrayList<>());
             } else {
                 result.put("success", true);
