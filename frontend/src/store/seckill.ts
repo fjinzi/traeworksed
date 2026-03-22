@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
+import { getAllProducts, type SeckillProduct } from '../api/product'
 
 export const useSeckillStore = defineStore('seckill', {
   state: () => ({
-    products: [] as any[],
+    products: [] as SeckillProduct[],
     loading: false,
     error: ''
   }),
@@ -14,19 +15,16 @@ export const useSeckillStore = defineStore('seckill', {
   actions: {
     async fetchProducts() {
       this.loading = true
+      this.error = ''
       try {
-        // 这里应该调用API获取商品列表
-        // 简化处理，使用模拟数据
-        this.products = [
-          {
-            id: 1,
-            name: 'iPhone 15 Pro',
-            price: 5999,
-            stock: 1000
-          }
-        ]
+        const res = await getAllProducts()
+        if (res.data.success) {
+          this.products = res.data.data || []
+        } else {
+          this.error = res.data.message || '获取商品失败'
+        }
       } catch (error) {
-        this.error = '获取商品失败'
+        this.error = '获取商品失败：' + error
       } finally {
         this.loading = false
       }

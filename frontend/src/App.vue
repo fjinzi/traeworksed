@@ -1,138 +1,87 @@
 <template>
-  <div class="container">
-    <h1>秒杀系统</h1>
-    <div class="product-list">
-      <div v-if="loading">加载中...</div>
-      <div v-else-if="error" class="error">{{ error }}</div>
-      <div v-else class="product-card" v-for="product in products" :key="product.id">
-        <h2>{{ product.name }}</h2>
-        <p>价格：¥{{ product.price }}</p>
-        <p>库存：{{ product.stock }}</p>
-        <button @click="handleSeckill(product.id)" :disabled="product.stock === 0">
-          {{ product.stock === 0 ? '已售罄' : '立即秒杀' }}
-        </button>
+  <div class="app">
+    <nav class="navbar">
+      <div class="nav-container">
+        <div class="nav-brand">秒杀系统</div>
+        <ul class="nav-menu">
+          <li class="nav-item">
+            <router-link to="/" class="nav-link" active-class="active">秒杀大厅</router-link>
+          </li>
+          <li class="nav-item">
+            <router-link to="/admin" class="nav-link" active-class="active">商品管理</router-link>
+          </li>
+        </ul>
       </div>
-    </div>
+    </nav>
+    <router-view />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useSeckillStore } from './store/seckill'
-
-const seckillStore = useSeckillStore()
-const loading = ref(false)
-const error = ref('')
-const products = ref<any[]>([])
-
-const handleSeckill = async (productId: number) => {
-  try {
-    const response = await fetch(`/api/seckill/${productId}`, {
-      method: 'POST',
-    })
-    const result = await response.json()
-    if (result.success) {
-      alert('秒杀成功！')
-      // 刷新库存
-      await fetchProducts()
-    } else {
-      alert(result.message || '秒杀失败')
-    }
-  } catch (e) {
-    alert('秒杀失败：' + e)
-  }
-}
-
-const fetchProducts = async () => {
-  loading.value = true
-  error.value = ''
-  try {
-    console.log('开始请求 /api/seckill/products')
-    const response = await fetch('/api/seckill/products')
-    console.log('响应状态:', response.status)
-    const data = await response.json()
-    console.log('响应数据:', data)
-    if (data.success) {
-      products.value = data.data || []
-      console.log('商品列表:', products.value)
-    } else {
-      error.value = data.message || '获取商品失败'
-    }
-  } catch (e) {
-    console.error('获取商品失败:', e)
-    error.value = '获取商品失败：' + e
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(() => {
-  fetchProducts()
-})
 </script>
 
 <style scoped>
-.container {
+.app {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+
+.navbar {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 60px;
 }
 
-h1 {
-  text-align: center;
-  color: #333;
-  margin-bottom: 30px;
+.nav-brand {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 1px;
 }
 
-.product-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
+.nav-menu {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
 }
 
-.product-card {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 20px;
-  background: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.nav-item {
+  position: relative;
 }
 
-.product-card h2 {
-  margin: 0 0 10px;
-  color: #333;
-}
-
-.product-card p {
-  margin: 8px 0;
-  color: #666;
-}
-
-.product-card button {
-  width: 100%;
-  padding: 12px;
-  margin-top: 15px;
-  background: #e74c3c;
-  color: white;
-  border: none;
+.nav-link {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  padding: 8px 16px;
   border-radius: 4px;
-  cursor: pointer;
-  font-size: 16px;
-  transition: background 0.3s;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+  display: block;
 }
 
-.product-card button:hover:not(:disabled) {
-  background: #c0392b;
+.nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.product-card button:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
-
-.error {
-  color: #e74c3c;
-  text-align: center;
-  padding: 20px;
+.nav-link.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
 }
 </style>
+
